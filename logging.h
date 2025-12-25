@@ -13,7 +13,7 @@ typedef struct
     // long
 } log_t;
 
-void write_result(log_t *);
 void setup_fs();
+void write_buffered_logs(log_t *logs, int size);
 
 #endif

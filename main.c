@@ -98,6 +98,8 @@ int main(void)
     // TMP117 software reset; loads EEPROM Power On Reset values
     soft_reset();
 
+    setup_fs();
+
     while (1)
     {
         bmp581_eerr_t eerr;
@@ -132,16 +134,7 @@ int main(void)
 
         if (current_log_buffer_idx == LOG_BUFFER_SIZE)
         {
-            for (int k = 0; k < LOG_BUFFER_SIZE; k++)
-            {
-                log_t *stored_log = log_buffer + k;
-                printf("Writing %f %ld %d %d\n",
-                       stored_log->uv,
-                       stored_log->press_data,
-                       stored_log->direction,
-                       stored_log->temperature);
-                write_result(stored_log);
-            };
+            write_buffered_logs(log_buffer, LOG_BUFFER_SIZE);
             current_log_buffer_idx = 0;
         }
 

@@ -51,39 +51,55 @@
 #include "pico/stdlib.h"
 #include "hw_config.h"
 #include "logging.h"
+#include <string.h>
 
-const char *filename = "data_log.csv";
+#define FILENAME "data_log.csv"
+
 static FATFS fs;
+static FIL fil;
 
-void write_result(log_t *log)
-{
-    /*
-        NOTE: To whoever is reading this.
-        I know this is mounting and un-mounting every write.
-        This is intentional.
-        I'm sorry.
-    */
-    FRESULT fr;
-    fr = f_mount(&fs, "", 1);
-    FIL fil;
-    fr = f_open(&fil, filename, FA_OPEN_APPEND | FA_WRITE);
-    if (fr != FR_OK)
-    {
-        printf("f_open(%s) error: %s (%d)\n", filename, FRESULT_str(fr), fr);
-        f_unmount("");
+void printf_log_error(char* op, FRESULT* fr) {
+    printf("f_%s(%s) error: %s (%d)\n", op, FILENAME, FRESULT_str(*fr), *fr);
+}
+
+void setup_fs(void) {
+    sd_init_driver();
+
+    FRESULT fr = f_mount(&fs, "", 1);
+    if (fr != FR_OK) {
+        printf_log_error("mount", &fr);
         return;
     }
 
-    if (f_printf(&fil, "%d, %f, %ld, %d, %d\n", to_ms_since_boot(get_absolute_time()), log->uv, log->press_data, log->direction, log->temperature) < 0)
-    {
-        printf("f_printf failed\n");
+    fr = f_open(&fil, FILENAME, FA_OPEN_APPEND | FA_WRITE);
+
+    if (fr != FR_OK) {
+        printf_log_error("open", &fr);
+        return;
+    }
+}
+
+void write_buffered_logs(log_t *logs, int size) {
+    char expanded_log[] = "";
+
+    for (int i = 0; i < size; i++) {
+        log_t log = logs[i];
+        char buf[128];
+        snprintf(buf, sizeof(buf), "%d, %f, %ld, %d, %d\n", to_ms_since_boot(get_absolute_time()), log.uv, log.press_data, log.direction, log.temperature);
+        strcat(expanded_log, buf);
     }
 
-    fr = f_close(&fil);
-    if (fr != FR_OK)
-    {
-        printf("f_close error: %s (%d)\n", FRESULT_str(fr), fr);
+    UINT bw;
+    FRESULT fr = f_write(&fil, expanded_log, strlen(expanded_log), &bw);
+
+    if (fr != FR_OK) {
+        printf_log_error("write", &fr);
+    } else if (bw < strlen(expanded_log)) {
+        printf("Failed to properly write log. bw < strlen(expanded_log). This will not be retried.");
     }
 
-    f_unmount("");
+    fr = f_sync(&fil);
+    if (fr != FR_OK) {
+        printf_log_error("sync", &fr);
+    }
 }
