@@ -1,48 +1,3 @@
-// #include "sd_card.h"
-// #include "ff.h"
-
-// const char *logfile = "sensorlogs.csv";
-
-// int setup_fs()
-// {
-//     sd_init_driver();
-//     sd_card_t *sd = sd_get_by_drive_prefix("0:/");
-
-//     FRESULT fr = f_mount(&sd->state.fatfs, sd_get_drive_prefix(sd), 1);
-//     if (fr == FR_OK)
-//     {
-//         printf("Successfully mounted SD Card file-system.");
-//     }
-//     else
-//     {
-//         printf("Mount failed: %d\n", fr);
-//         return -1;
-//     }
-// }
-
-// void write_log(char *msg)
-// {
-//     uint32_t timestamp = to_ms_since_boot(get_absolute_time());
-//     char buffer[256];
-
-//     sprintf(buffer, "%u::%s", timestamp, msg);
-
-//     FIL file;
-//     FRESULT fr = f_open(&file, logfile, FA_WRITE | FA_OPEN_APPEND);
-
-//     if (fr == FR_OK)
-//     {
-//         UINT bw;
-//         fr = f_write(&file, buffer, strlen(buffer), &bw);
-//         if (fr != FR_OK)
-//         {
-//             printf("Log file was opened, but failed to write log.");
-//         }
-
-//         f_close(&file);
-//     }
-// }
-
 #include "f_util.h"
 #include "ff.h"
 #include <stdint.h>
@@ -52,7 +7,9 @@
 #include "hw_config.h"
 #include "logging.h"
 #include <string.h>
+#include "hardware/gpio.h"
 
+#define SD_POWER_DETECT_PIN 10 // TODO: Change this pin number to something real
 #define FILENAME "data_log.csv"
 
 static FATFS fs;
@@ -62,7 +19,16 @@ void printf_log_error(char* op, FRESULT* fr) {
     printf("f_%s(%s) error: %s (%d)\n", op, FILENAME, FRESULT_str(*fr), *fr);
 }
 
+void unmount(uint gpio, uint32_t events) {
+    f_unmount("");
+}
+
 void setup_fs(void) {
+    gpio_init(SD_POWER_DETECT_PIN);
+    gpio_set_dir(SD_POWER_DETECT_PIN, GPIO_IN);
+    gpio_pull_up(SD_POWER_DETECT_PIN);
+    gpio_set_irq_enabled_with_callback(SD_POWER_DETECT_PIN, GPIO_IRQ_EDGE_FALL, true, &unmount);
+
     sd_init_driver();
 
     FRESULT fr = f_mount(&fs, "", 1);

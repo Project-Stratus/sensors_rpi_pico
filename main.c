@@ -6,6 +6,7 @@
 #include "pico/stdlib.h"
 #include "pico/printf.h"
 #include "hardware/i2c.h"
+#include "hardware/gpio.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include "bmp581.h"
@@ -28,41 +29,6 @@
 
 static int current_log_buffer_idx;
 log_t log_buffer[LOG_BUFFER_SIZE];
-
-// char *filename = "data_log.csv";
-
-// void print_to_file(void)
-// {
-//     FATFS fs;
-//     FRESULT fr = f_mount(&fs, "", 1);
-//     if (fr != FR_OK)
-//     {
-//         printf("f_mount error: %s (%d)\n", FRESULT_str(fr), fr);
-//         return;
-//     }
-
-//     FIL fil;
-//     fr = f_open(&fil, filename, FA_OPEN_APPEND | FA_WRITE);
-//     if (fr != FR_OK)
-//     {
-//         printf("f_open(%s) error: %s (%d)\n", filename, FRESULT_str(fr), fr);
-//         f_unmount("");
-//         return;
-//     }
-
-//     if (f_printf(&fil, "%d, %s\n", to_ms_since_boot(get_absolute_time()), "hi") < 0)
-//     {
-//         printf("f_printf failed\n");
-//     }
-
-//     fr = f_close(&fil);
-//     if (fr != FR_OK)
-//     {
-//         printf("f_close error: %s (%d)\n", FRESULT_str(fr), fr);
-//     }
-
-//     f_unmount("");
-// }
 
 int main(void)
 {
@@ -98,6 +64,10 @@ int main(void)
     // TMP117 software reset; loads EEPROM Power On Reset values
     soft_reset();
 
+    // Configure the SD card file-system for logging data.
+    // This mounts the file-sytem but also sets up a GPIO pin to detect when power
+    // to the module is lost. We have hardware setup that gives us a few hundred milliseconds
+    // to safely unmount the module.
     setup_fs();
 
     while (1)
