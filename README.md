@@ -55,3 +55,10 @@ This repository contains source code to be compiled and run on a raspberry pico 
 - DollaTek humidity sensor
 - SD card module
 - Raspberry Pi Pico 2
+
+**Current Sensors being used**
+- TMP117
+- CMPS12
+- VEML6075
+- BMP581 (ICP10125 has been rejected)
+
