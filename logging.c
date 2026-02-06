@@ -65,6 +65,9 @@ void write_result(log_t *log)
     */
     FRESULT fr;
     fr = f_mount(&fs, "", 1);
+    if (fr != FR_OK) {
+        printf("f_mount error: %s (%d)", FRESULT_str(fr), fr);
+    }
     FIL fil;
     fr = f_open(&fil, filename, FA_OPEN_APPEND | FA_WRITE);
     if (fr != FR_OK)
@@ -74,7 +77,7 @@ void write_result(log_t *log)
         return;
     }
 
-    if (f_printf(&fil, "%d, %f, %ld, %d, %d\n", to_ms_since_boot(get_absolute_time()), log->uv, log->press_data, log->direction, log->temperature) < 0)
+    if (f_printf(&fil, "%d, %ld, %d, %d\n", log->timestamp, log->press_data, log->direction, log->temperature) < 0)
     {
         printf("f_printf failed\n");
     }

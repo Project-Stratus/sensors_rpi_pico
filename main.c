@@ -119,6 +119,7 @@ int main(void)
             printf("BMP581 Read: Possibly Critical Error %d", (int)eerr);
         // Display the temperature in degrees Celsius, formatted to show two decimal places.
         printf("Temperature: %d.%02d °C\n", temp / 100, (temp < 0 ? -temp : temp) % 100);
+        printf("Raw Temperature: %d\n", temp);
         printf("UV Index: %.9f\n", uv_index);
         printf("Compass Angle: %d°\n", compass_angle);
         {
@@ -134,22 +135,24 @@ int main(void)
         {
             for (int k = 0; k < LOG_BUFFER_SIZE; k++)
             {
-                log_t *stored_log = log_buffer + k;
-                printf("Writing %f %ld %d %d\n",
-                       stored_log->uv,
-                       stored_log->press_data,
-                       stored_log->direction,
-                       stored_log->temperature);
-                write_result(stored_log);
+                log_t stored_log = log_buffer[k];
+                printf("Writing %ld %d %d\n",
+                       stored_log.press_data,
+                       stored_log.direction,
+                       stored_log.temperature);
+                write_result(&stored_log);
             };
             current_log_buffer_idx = 0;
         }
 
+        printf("Temp before storing log: %d\n", temp);
+        printf("CA before storing log: %d\n", compass_angle);
+
         log_t log = {
             .direction = compass_angle,
             .press_data = press_data,
-            .uv = uv_index,
-            .temperature = temp};
+            .temperature = temp,
+            .timestamp = to_ms_since_boot(get_absolute_time())};
 
         log_buffer[current_log_buffer_idx++] = log;
     }
